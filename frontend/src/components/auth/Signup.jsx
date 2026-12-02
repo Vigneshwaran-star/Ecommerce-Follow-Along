@@ -209,14 +209,12 @@
 // };
 // export default Signup;
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
 import { Link, useNavigate } from "react-router-dom";
 import { RxAvatar } from "react-icons/rx";
 import axios from '../../axiosConfig';
 import ValidationFormObject from "../../validation";
-import { useDispatch, useSelector } from 'react-redux';
-import { setemail } from "../../store/userActions";
 
 const Signup = () => {
   const [email, setEmail] = useState("");
@@ -226,7 +224,6 @@ const Signup = () => {
   const [avatar, setAvatar] = useState(null);
   const [errors, setErrors] = useState({});
 
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const handleFileSubmit = (e) => {
@@ -256,13 +253,13 @@ const Signup = () => {
     if (!validateFields()) return;
 
     const newForm = new FormData();
-    newForm.append("file", avatar);
+    if (avatar) newForm.append("file", avatar);
     newForm.append("name", name);
     newForm.append("email", email);
     newForm.append("password", password);
 
     try {
-      const res = await axios.post("/api/v2/user/create-user", newForm, {
+      await axios.post("/api/v2/user/create-user", newForm, {
         headers: {
           "Content-Type": "multipart/form-data",
           Accept: "any",
@@ -270,10 +267,6 @@ const Signup = () => {
       });
 
       alert("User created successfully!");
-      console.log(res.data);
-
-      // ✅ Dispatch email to Redux store
-      dispatch(setemail(email));
 
       // ✅ Optional: Redirect to login or dashboard after signup
       navigate("/login");

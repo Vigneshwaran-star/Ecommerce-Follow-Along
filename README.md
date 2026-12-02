@@ -1,4 +1,30 @@
 # Ecommerce Follow Along Project
+## Run locally
+
+1. Install Node.js 24 and start a local MongoDB server or create a MongoDB Atlas database.
+2. Copy `backend/.env.example` to `backend/.env` and fill in `DB_URL` and a unique `JWT_SECRET`.
+3. In a terminal, run `cd backend`, `npm ci`, then `npm start`.
+4. Copy `frontend/.env.example` to `frontend/.env`.
+5. In another terminal, run `cd frontend`, `npm ci`, then `npm run dev`.
+6. Open the Vite URL printed in the frontend terminal (usually `http://localhost:5173`).
+
+## Deploy to Render
+
+The root `render.yaml` builds both packages and runs one Render web service. Express serves the React build, API, and images from the same URL. The Vite build uses same-origin requests by default.
+
+1. Push this repository to GitHub and create a **Blueprint** in Render using that branch.
+2. Enter your MongoDB Atlas connection string as `DB_URL` when Render prompts. In Atlas, include the Render service's outbound IP ranges in the network access list.
+3. Render generates `JWT_SECRET`. After deployment, check `/healthz` on the service URL and open the same URL in your browser.
+4. Create an account, sign in, and add a product with an image if the database is empty. Verify the storefront, cart, address, cash-on-delivery checkout, and order history.
+
+Keep `.env` files and database credentials out of Git. Uploaded avatars and product images live on the API server's local disk and can be lost on a free Render instance after a restart or redeploy. The sample images in `backend/products` are repository files and are included in each build. A fresh database starts with an empty catalog.
+
+### Deployment configuration
+
+The API requires `DB_URL` and `JWT_SECRET`. For split local development, `FRONTEND_URL` defaults to `http://localhost:5173` and `VITE_API_URL` defaults to `http://localhost:8000`. Leave `VITE_API_URL` unset in Render. Local examples are in `backend/.env.example` and `frontend/.env.example`.
+
+The free service may take time to wake after inactivity. PayPal is disabled unless `VITE_CLIENT_ID` is set at build time. Only use a PayPal sandbox client ID for this demo. The checkout does not verify payment with PayPal on the server.
+
 Welcome to the **Ecommerce Follow Along Project**, this is a hands-on project where we will build a complete e-commerce application using the MERN stack(MongoDB, Express.js, and Node.js). The goal is to learn how to develop a full-stack web application step by step.
 
 ## Milestone 1: Project Overview
@@ -182,11 +208,5 @@ In Milestone 34, we implemented route protection using JWT authentication by val
 
 
 
-## Milestone 35  
-In Milestone 35, we deployed both the backend and frontend of the application. The backend was deployed using a hosting service and is accessible at:  
-**Frontend URL:** https://ecommerce-online-store-front.onrender.com  
-
-This link replaced all instances of `localhost` in the frontend code to enable proper API communication. After that, the frontend was deployed using a deployment platform and is available at:  
-**Backend URL:** https://ecommerce-online-store-back.onrender.com 
-
-Finally, we tested both deployments to ensure they are working correctly together in the production environment, confirming successful integration and functionality.
+## Milestone 35 - Deployment
+Use the Render Blueprint in `render.yaml` to deploy the frontend and API together. See the **Deploy to Render** section near the top for setup and required environment variables. The old service URLs are not hard-coded in the application.

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 // import axios from 'axios';
-import axios from '../../axiosConfig'
+import axios, { mediaUrl } from '../../axiosConfig'
 function Myproduct({ _id, name, images, description, price }) {
     const [currentIndex, setCurrentIndex] = useState(0);
     const navigate = useNavigate();
@@ -42,7 +42,7 @@ function Myproduct({ _id, name, images, description, price }) {
           <div className="w-full">
             {currentImage && (
               <img
-                src={`https://ecommerce-online-store-back.onrender.com${currentImage}`}
+                src={mediaUrl(currentImage)}
                 alt={name}
                 className="w-full h-56 object-cover rounded-lg mb-2"
               />

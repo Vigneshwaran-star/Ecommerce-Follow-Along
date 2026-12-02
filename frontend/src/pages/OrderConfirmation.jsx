@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import NavBar from '../components/auth/nav';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PayPalScriptProvider, PayPalButtons } from '@paypal/react-paypal-js';
-import axios from '../axiosConfig';
+import axios, { mediaUrl } from '../axiosConfig';
 
 const OrderConfirmation = () => {
     const location = useLocation();
@@ -14,6 +14,7 @@ const OrderConfirmation = () => {
     const [totalPrice, setTotalPrice] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [placingOrder, setPlacingOrder] = useState(false);
     // 2) Track which payment method is selected
     const [paymentMethod, setPaymentMethod] = useState('cod'); // 'cod' or 'paypal'
 
@@ -40,10 +41,7 @@ const OrderConfirmation = () => {
                   product: item.productId._id,
                   name: item.productId.name,
                   price: item.productId.price,
-                  image: item.productId.images.map(
-                    (imagePath) =>
-                      `https://ecommerce-online-store-back.onrender.com${imagePath}`
-                  ),
+                  image: item.productId.images.map(mediaUrl),
                   quantity: item.quantity,
                 }));
                 setCartItems(processedCartItems);
@@ -62,35 +60,17 @@ const OrderConfirmation = () => {
 
     // 3) Single function to place order, can accept PayPal data if payment was online
     const handlePlaceOrder = async (paymentType = 'cod', paypalOrderData = null) => {
+        if (placingOrder) return;
+        setPlacingOrder(true);
         try {
-            // setLoading(true);
-            // const response = await axios.post('http://localhost:8000/api/v2/orders/place-order', {
-            // Map cartItems to match the backend expected format
-            const orderItems = cartItems.map(item => ({
-                product: item.product,
-                name: item.name,
-                quantity: item.quantity,
-                price: item.price,
-                image: item.images && item.images.length > 0 ? item.images[0] : '/default-avatar.png'
-            }));
-            // console.log(orderItems);
-            // Construct payload with paymentMethod and optional PayPal data
-            const payload = {
-                email,
-                shippingAddress: selectedAddress,
-                orderItems,
-                paymentMethod: paymentType, // 'cod' or 'paypal'
-                 // Optionally store PayPal transaction details:
-                paypalOrderData,
-            };
-            const response = await axios.post('/api/v2/orders/place-order', payload);
-            console.log('Order placed successfully:', response.data);
-            // Navigate to an order success page or display a success message
-            navigate('/order-success'); // Adjust route as needed
+            await axios.post('/api/v2/orders/place-order', { addressId, paymentMethod: paymentType, paypalOrderData });
+            navigate('/myorders');
         } catch (error) {
             console.error('Error placing order:', error);
             // Optionally update error state to display an error message to the user
             setError(error.response?.data?.message || error.message || 'An unexpected error occurred.');
+        } finally {
+            setPlacingOrder(false);
         }
     };
     if (loading) {
@@ -140,7 +120,7 @@ const OrderConfirmation = () => {
                         {cartItems.length > 0 ? (
                             <div className='space-y-4'>
                                 {cartItems.map((item) => (
-                                    <div key={item._id} className='flex justify-between items-center border p-4 rounded-md'>
+                                    <div key={item.product} className='flex justify-between items-center border p-4 rounded-md'>
                                         <div className='flex items-center'>
                                             <img
                                                 src={item.image && item.image.length > 0 ? item.image[0] : '/default-avatar.png'} // Use first image or fallback
@@ -186,6 +166,7 @@ const OrderConfirmation = () => {
                                      type='radio'
                                      name='paymentMethod'
                                      value='paypal'
+                                     disabled={!import.meta.env.VITE_CLIENT_ID || cartItems.length === 0}
                                      checked={paymentMethod === 'paypal'}
                                      onChange={() => setPaymentMethod('paypal')}
                                  />
@@ -233,6 +214,7 @@ const OrderConfirmation = () => {
                          <div className='flex justify-center'>
                              <button
                                  onClick={() => handlePlaceOrder('cod', null)}
+                                 disabled={placingOrder || cartItems.length === 0}
                                  className='bg-green-500 text-white px-6 py-3 rounded-md hover:bg-green-600 transition-colors'
                              >
                                  Place Order

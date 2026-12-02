@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
 import styles from "../../styles/styles";
 import axios from "../../axiosConfig";
 // import axios from 'axios'
-import { useDispatch, useSelector } from "react-redux"; 
+import { useDispatch } from "react-redux";
 import { setemail } from "../../store/userActions";
-import { useNavigate } from "react-router-dom"; 
+import { Link, useNavigate } from "react-router-dom";
 
 // Ensure axios sends cookies with requests
 // axios.defaults.withCredentials = true;
@@ -17,24 +17,24 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
 
-  const user = useSelector((state) => state.user);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMessage('');
     try {
       const response = await axios.post(
         "/api/v2/user/login",
         { email, password },
         { withCredentials: true }
       );
-      console.log(response.data);
       alert("Logged in successfully!");
       // Dispatch email to Redux state (token is now handled via cookies)
-      dispatch(setemail(email));
+      dispatch(setemail(response.data.user.email));
       // Redirect to home or profile page after successful login
       navigate("/");
     } catch (error) {
-      console.error("There was an error logging in!", error);
+      setErrorMessage(error.response?.data?.message || 'Unable to sign in. Try again.');
     }
   };
 
@@ -48,6 +48,7 @@ const Login = () => {
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
           <form className="space-y-6" onSubmit={handleSubmit}>
+            {errorMessage && <p role="alert" className="text-red-600 text-sm">{errorMessage}</p>}
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700">
                 Email address
@@ -127,7 +128,8 @@ const Login = () => {
             </div>
 
             <div className={`${styles.noramlFlex} w-full`}>
-              <h4>Not have any account?</h4>
+              <span>Need an account?</span>
+              <Link className="ml-2 text-blue-600" to="/signup">Create an account</Link>
             </div>
           </form>
         </div>

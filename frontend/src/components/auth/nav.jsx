@@ -1,8 +1,10 @@
 // src/components/NavBar.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { NavLink } from 'react-router-dom';
 
 const NavBar = () => {
+    const email = useSelector((state) => state.user.email);
     const [isOpen, setIsOpen] = useState(false);
 
     const toggleMenu = () => {
@@ -137,6 +139,11 @@ const NavBar = () => {
                             
                         </ul>
                     </div>
+                    {!email && (
+                        <NavLink to="/login" className="self-center shrink-0 px-4 py-2 text-sm font-semibold text-white">
+                            Sign in
+                        </NavLink>
+                    )}
                 </div>
             </div>
 
@@ -160,7 +167,7 @@ const NavBar = () => {
                         </li>
                         <li>
                             <NavLink
-                                to="/myproducts"
+                                to="/my-products"
                                 className={({ isActive }) =>
                                     isActive
                                         ? "block text-white font-semibold px-3 py-2 rounded-md text-base transition-colors duration-200"
@@ -173,7 +180,7 @@ const NavBar = () => {
                         </li>
                         <li>
                             <NavLink
-                                to="/addproducts"
+                                to="/create-product"
                                 className={({ isActive }) =>
                                     isActive
                                         ? "block text-white font-semibold px-3 py-2 rounded-md text-base transition-colors duration-200"

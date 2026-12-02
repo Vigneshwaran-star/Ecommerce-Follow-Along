@@ -1,7 +1,6 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Product = require("../model/product");
-const User = require("../model/user");
 const router = express.Router();
 const { pupload } = require("../multer");
 const path = require('path');
@@ -16,7 +15,6 @@ const validateProductData = (data) => {
     errors.push("Valid product price is required");
   if (!data.stock || isNaN(data.stock) || data.stock < 0)
     errors.push("Valid product stock is required");
-  if (!data.email) errors.push("Email is required");
   return errors;
 };
 router.post(
@@ -24,7 +22,8 @@ router.post(
   pupload.array("images", 10),
   async (req, res) => {
     console.log("🛒 Creating product");
-    const { name, description, category, tags, price, stock, email } = req.body;
+    const { name, description, category, tags, price, stock } = req.body;
+    const { email } = req.user;
     // Map uploaded files to accessible URLs
     const images = req.files.map((file) => {
       return `/products/${path.basename(file.path)}`;
@@ -45,12 +44,6 @@ router.post(
       return res.status(400).json({ error: "At least one image is required" });
     }
     try {
-      const user = await User.findOne({ email });
-      if (!user) {
-        return res
-          .status(400)
-          .json({ error: "Email does not exist in the users database" });
-      }
       const newProduct = new Product({
         name,
         description,
@@ -96,7 +89,7 @@ router.get("/get-products", async (req, res) => {
 });
 
 router.get('/my-products',  isAuthenticatedUser, async (req, res) => {
-  const { email } = req.query;
+  const { email } = req.user;
   try {
       const products = await Product.find({ email });
       console.log("Product: ", products);
@@ -116,7 +109,7 @@ router.get('/my-products',  isAuthenticatedUser, async (req, res) => {
 }
 );
 
-router.get('/product/:id', isAuthenticatedUser, async (req, res) => {
+router.get('/product/:id', async (req, res) => {
   console.log("Fetching products...");
   const { id } = req.params;
   try {
@@ -134,9 +127,10 @@ router.get('/product/:id', isAuthenticatedUser, async (req, res) => {
 
 router.put('/update-product/:id', isAuthenticatedUser, pupload.array('images', 10), async (req, res) => {
   const { id } = req.params;
-  const { name, description, category, tags, price, stock, email } = req.body;
+  const { name, description, category, tags, price, stock } = req.body;
+  const { email } = req.user;
   try {
-      const existingProduct = await Product.findById(id);
+      const existingProduct = await Product.findOne({ _id: id, email });
       if (!existingProduct) {
           return res.status(404).json({ error: 'Product not found.' });
       }
@@ -179,7 +173,7 @@ router.put('/update-product/:id', isAuthenticatedUser, pupload.array('images', 1
 router.delete('/delete-product/:id', isAuthenticatedUser, async (req, res) => {
   const { id } = req.params;
   try {
-      const existingProduct = await Product.findById(id);
+      const existingProduct = await Product.findOne({ _id: id, email: req.user.email });
       if (!existingProduct) {
           return res.status(404).json({ error: 'Product not found.' });
       }
@@ -193,21 +187,15 @@ router.delete('/delete-product/:id', isAuthenticatedUser, async (req, res) => {
 
 router.post('/cart', isAuthenticatedUser, async (req, res) => {
   try {
-      const { userId, productId, quantity } = req.body;
-      const email = userId;
-      if (!email) {
-          return res.status(400).json({ message: 'Email is required' });
-      }
+      const { productId } = req.body;
+      const quantity = Number(req.body.quantity);
       if (!mongoose.Types.ObjectId.isValid(productId)) {
           return res.status(400).json({ message: 'Invalid productId' });
       }
-      if (!quantity || quantity < 1) {
+      if (!Number.isSafeInteger(quantity) || quantity < 1) {
           return res.status(400).json({ message: 'Quantity must be at least 1' });
       }
-      const user = await User.findOne({ email });
-      if (!user) {
-          return res.status(404).json({ message: 'User not found' });
-      }
+      const user = req.user;
       const product = await Product.findById(productId);
       if (!product) {
           return res.status(404).json({ message: 'Product not found' });
@@ -234,20 +222,13 @@ router.post('/cart', isAuthenticatedUser, async (req, res) => {
 // GET cart details endpoint
 router.get('/cartproducts', isAuthenticatedUser, async (req, res) => {
   try {
-      const { email } = req.query;
-      if (!email) {
-          return res.status(400).json({ error: 'Email query parameter is required' });
-      }
-      const user = await User.findOne({ email }).populate({
+      const user = await req.user.populate({
           path: 'cart.productId',
           model: 'Product'
       });
-      if (!user) {
-          return res.status(404).json({ error: 'User not found' });
-      }
       res.status(200).json({
           message: 'Cart retrieved successfully',
-          cart: user.cart
+          cart: user.cart.filter((item) => item.productId),
       });
   } catch (err) {
       console.error('Server error:', err);
@@ -256,16 +237,14 @@ router.get('/cartproducts', isAuthenticatedUser, async (req, res) => {
 });
 
 router.put('/cartproduct/quantity', isAuthenticatedUser, async (req, res) => {
-  const { email, productId, quantity } = req.body;
+  const { productId } = req.body;
+  const quantity = Number(req.body.quantity);
   console.log("Updating cart product quantity");
-  if (!email || !productId || quantity === undefined) {
-      return res.status(400).json({ error: 'Email, productId, and quantity are required' });
+  if (!productId || !Number.isSafeInteger(quantity) || quantity < 1) {
+      return res.status(400).json({ error: 'A product and valid quantity are required' });
   }
   try {
-      const user = await User.findOne({ email });
-      if (!user) {
-          return res.status(404).json({ error: 'User not found' });
-      }
+      const user = req.user;
       const cartProduct = user.cart.find(item => item.productId.toString() === productId);
       if (!cartProduct) {
           return res.status(404).json({ error: 'Product not found in cart' });
