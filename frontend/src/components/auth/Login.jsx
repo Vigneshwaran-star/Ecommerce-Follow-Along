@@ -23,18 +23,24 @@ const Login = () => {
     e.preventDefault();
     setErrorMessage('');
     try {
-      const response = await axios.post(
+      await axios.post(
         "/api/v2/user/login",
         { email, password },
         { withCredentials: true }
       );
-      alert("Logged in successfully!");
+      // Confirm that the browser can send the session cookie on protected requests.
+      const profile = await axios.get("/api/v2/user/profile").catch((error) => {
+        if (error.response?.status === 401) {
+          throw new Error("Sign-in succeeded, but your browser could not restore the session.");
+        }
+        throw error;
+      });
       // Dispatch email to Redux state (token is now handled via cookies)
-      dispatch(setemail(response.data.user.email));
+      dispatch(setemail(profile.data.user.email));
       // Redirect to home or profile page after successful login
       navigate("/");
     } catch (error) {
-      setErrorMessage(error.response?.data?.message || 'Unable to sign in. Try again.');
+      setErrorMessage(error.response?.data?.message || error.message || 'Unable to sign in. Try again.');
     }
   };
 

@@ -81,10 +81,12 @@ router.post(
   );
 
   // Set token in an HttpOnly cookie
+  const hosted = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
   res.cookie("token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: hosted,
+      sameSite: hosted ? 'none' : 'lax',
+      partitioned: hosted,
       maxAge: 3600000, // 1 hour
   });
 

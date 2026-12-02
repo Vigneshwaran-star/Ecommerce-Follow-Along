@@ -17,7 +17,7 @@ const CreateAddress = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!email) return alert("No email found in Redux state!");
+        if (!email) return navigate("/login");
 
         const addressData = {
             country,
@@ -29,17 +29,16 @@ const CreateAddress = () => {
             email,
         };
         try {
-            const response = await axios.post("/api/v2/user/add-address", addressData,
-                addressData,
-                {
-                    headers: { "Content-Type": "application/json" },
-                }
-            );
+            const response = await axios.post("/api/v2/user/add-address", addressData);
             if (response.status === 201) {
                 alert("Address added successfully!");
                 navigate("/profile");
             }
         } catch (err) {
+            if (err.response?.status === 401) {
+                alert("Please sign in again to save your address.");
+                return navigate("/login");
+            }
             console.error("Error adding address:", err);
             alert("Failed to add address. Please check the data and try again.");
         }
