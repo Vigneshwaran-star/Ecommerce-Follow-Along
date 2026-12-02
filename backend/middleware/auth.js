@@ -2,12 +2,8 @@ const jwt = require('jsonwebtoken');
  const User = require('../model/user');
  const ErrorHandler = require('../utils/ErrorHandler');
  const catchAsyncErrors = require('./catchAsyncErrors');
- const JWT=process.env.JWT_SECRET;
-
  const isAuthenticatedUser = catchAsyncErrors(async (req, res, next) => {
      const token = req.cookies.token;
-     console.log("Token from cookies:", token);
-     console.log(req.cookies);
  
      if (!token) {
          return next(new ErrorHandler("Please login to access this resource", 401));
@@ -16,8 +12,7 @@ const jwt = require('jsonwebtoken');
      let decodedData;
      try {
          // Verify token using your JWT secret
-         decodedData = jwt.verify(token, "randomtoken1234567890");
-         console.log("Decoded data:", decodedData);
+         decodedData = jwt.verify(token, process.env.JWT_SECRET);
      } catch (err) {
          // If this block executes, jwt.verify() threw an error
          console.error("JWT verification error:", err.name, err.message);

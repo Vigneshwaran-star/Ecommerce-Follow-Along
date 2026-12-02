@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { mediaUrl } from "../../axiosConfig";
 
 function Product({ _id, name, images, description, price }) {
     const [currentIndex, setCurrentIndex] = useState(0);
@@ -12,13 +13,13 @@ function Product({ _id, name, images, description, price }) {
         return () => clearInterval(interval);
     }, [images]);
 
-    const currentImage = images[currentIndex];
+    const currentImage = images?.[currentIndex];
     
     return (
       <div className="bg-neutral-200 p-4 rounded-lg shadow-md flex flex-col justify-between">
         <div className="w-full ">
           <img
-            src={`https://ecommerce-online-store-back.onrender.com${currentImage}`}
+            src={mediaUrl(currentImage)}
             alt={name}
             className="w-full h-56 object-cover rounded-lg mb-2"
           />

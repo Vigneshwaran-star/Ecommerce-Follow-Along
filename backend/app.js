@@ -1,80 +1,61 @@
-const express = require("express");
-const app = express(); 
-const ErrorHandler = require("./middleware/error");
-const cookieParser = require("cookie-parser");
-const bodyParser = require("body-parser");
-const cors = require("cors");
-const product= require('./controller/product')
-const path=require('path')
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const cors = require('cors');
+const path = require('path');
+const ErrorHandler = require('./middleware/error');
+const product = require('./controller/product');
 const orders = require('./controller/orders');
+const user = require('./controller/user');
 
-// const corsOptions = {
-//     origin: 'http://localhost:5173', // Allow only your frontend origin
-//     credentials: true, // Allow cookies and credentials
-//   };
+const app = express();
+const allowedOrigins = new Set(
+  (process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/$/, ''))
+    .filter(Boolean)
+);
 
-
-const allowedOrigins = [
-  'http://localhost:5173',
-   'https://ecommerce-online-store-front.onrender.com'
-
-];
-const corsOptions = {
-  origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true); // Allow the request
-    } else {
-      callback(new Error('CORS policy: The origin is not allowed'), false); // Reject the request
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin.replace(/\/$/, ''))) {
+      return callback(null, true);
     }
+    return callback(new Error('CORS policy: the origin is not allowed'));
   },
-  credentials: true, // Allow cookies/credentials
-  methods: ['GET', 'POST', 'PUT', 'DELETE'], // Allow specific methods
-};
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+}));
 
-app.use(cors(corsOptions));
-
-
-// const allowedOrigins = process.env.ALLOWED_ORIGINS
-//   ? process.env.ALLOWED_ORIGINS.split(',')
-//   : [];
-
-// const corsOptions = {
-//   origin: function (origin, callback) {
-//     if (!origin || allowedOrigins.includes(origin)) {
-//       callback(null, true);
-//     } else {
-//       callback(new Error('CORS policy: The origin is not allowed'), false);
-//     }
-//   },
-//   credentials: true,
-//   methods: ['GET', 'POST', 'PUT', 'DELETE'],
-// };
-
-// app.use(cors(corsOptions));
-
-
-
-
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
-app.use("/",express.static("uploads"));
-app.use(bodyParser.urlencoded({ extended: true, limit: "50mb" }));
+app.get('/healthz', (_req, res) => res.status(200).json({ status: 'ok' }));
 
-// Configuration for environment variables
-if (process.env.NODE_ENV !== "PRODUCTION") {
-    // Load environment variables from the .env file if the environment is not production
-    require("dotenv").config({
-        path: "backend/config/.env",
-    });
+const imageOptions = {
+  index: false,
+  setHeaders(res) {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+  },
 };
-// Serve static files for uploads and products
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-app.use('/products', express.static(path.join(__dirname, 'products')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), imageOptions));
+app.use('/products', express.static(path.join(__dirname, 'products'), imageOptions));
+app.use('/api/v2/user', user);
+app.use('/api/v2/product', product);
+app.use('/api/v2/orders', orders);
 
-//import Routes
-const user = require("./controller/user");
-app.use("/api/v2/user", user);
-app.use("/api/v2/product", product);
-app.use("/api/v2/orders", orders);
+app.use(['/api', '/uploads', '/products'], (_req, res) => {
+  res.status(404).json({ message: 'Not found' });
+});
+
+if (process.env.NODE_ENV === 'production') {
+  const frontend = path.join(__dirname, '../frontend/dist');
+  app.use(express.static(frontend));
+  app.get('*', (req, res, next) => {
+    if (!req.accepts('html') || path.extname(req.path)) return next();
+    res.sendFile(path.join(frontend, 'index.html'));
+  });
+}
 app.use(ErrorHandler);
-module.exports= app;
+
+module.exports = app;

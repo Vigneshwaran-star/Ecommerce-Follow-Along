@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { IoIosAdd } from "react-icons/io";
 import { IoIosRemove } from "react-icons/io";
-import axios from '../../axiosConfig';
+import axios, { mediaUrl } from '../../axiosConfig';
 import { useSelector } from "react-redux";
 export default function CartProduct({ _id, name, images, quantity, price }) {
 	const [currentIndex, setCurrentIndex] = useState(0);
@@ -75,7 +75,7 @@ export default function CartProduct({ _id, name, images, quantity, price }) {
     <div className="h-max w-full p-4 flex justify-between border-b border-neutral-300 bg-neutral-100 rounded-lg">
       <div className="flex flex-col gap-y-2">
         <img
-          src={`https://ecommerce-online-store-back.onrender.com${currentImage}`} // Ensure the URL is correct\
+          src={mediaUrl(currentImage)}
           alt={name}
           className="w-32 h-32 object-cover rounded-lg border border-neutral-300"
         />

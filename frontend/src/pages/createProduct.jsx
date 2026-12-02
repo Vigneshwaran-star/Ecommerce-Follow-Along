@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from '../axiosConfig';
+import axios, { mediaUrl } from '../axiosConfig';
 import { useParams, useNavigate } from "react-router-dom";
 import { AiOutlinePlusCircle } from "react-icons/ai";
 import NavBar from "../components/auth/nav";
@@ -40,10 +40,7 @@ const CreateProduct = () => {
                   setEmail(p.email);
                   if (p.images && p.images.length > 0) {
                       setPreviewImages(
-                        p.images.map(
-                          (imgPath) =>
-                            `https://ecommerce-online-store-back.onrender.com${imgPath}`
-                        )
+                        p.images.map(mediaUrl)
                       );
                   }
               })
